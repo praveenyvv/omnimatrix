@@ -4,18 +4,46 @@ on:
   push:
     branches:
       - main
+      - staging
 
 jobs:
-  web-deploy:
-    name: Deploy to GoDaddy via FTP
+  deploy-staging:
+    name: Deploy to Staging (test.omnimatrixs.com)
+    if: github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
     steps:
-      - name: 🚚 Get latest code
+      - name: Get latest code
         uses: actions/checkout@v4
         with:
           fetch-depth: 2
 
-      - name: 📂 Sync files to GoDaddy public_html
+      - name: Sync files to GoDaddy test_omnimatrixs/
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: test_omnimatrixs/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            tools/**
+            *.zip
+            *.tmp
+            .DS_Store
+
+  deploy-production:
+    name: Deploy to Production (omnimatrixs.com)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get latest code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Sync files to GoDaddy public_html/
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
